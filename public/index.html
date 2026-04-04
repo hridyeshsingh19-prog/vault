@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>VaultCore — Experiment 2.2.3</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:14px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;background:#f2f2ef;color:#111;min-height:100vh}
+.app{display:grid;grid-template-columns:270px 1fr;min-height:100vh}
+.sidebar{background:#0c0c0c;display:flex;flex-direction:column;height:100vh;position:sticky;top:0;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:18px 16px;border-bottom:1px solid #1c1c1c}
+.bmark{width:34px;height:34px;background:#13261d;border:1px solid #1e3829;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.bname{font-size:15px;font-weight:600;color:#efefef;letter-spacing:-.2px}
+.bsub{font-size:10px;color:#444;margin-top:1px;font-family:monospace}
+.sys{display:flex;align-items:center;gap:7px;padding:9px 16px;border-bottom:1px solid #181818}
+.dot{width:6px;height:6px;background:#4ade80;border-radius:50%;animation:blink 2s ease infinite;box-shadow:0 0 0 3px rgba(74,222,128,.12)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+.sys span{font-size:11px;color:#484848;font-family:monospace}
+.slabel{font-size:10px;font-weight:500;color:#383838;letter-spacing:1.2px;text-transform:uppercase;padding:16px 16px 8px}
+.accs{display:flex;flex-direction:column;gap:1px;padding:0 8px}
+.acard{border-radius:7px;padding:11px 10px;cursor:default;transition:background .15s}
+.acard:hover{background:#181818}
+.acard.fgreen{animation:fg .7s}
+.acard.fred{animation:fr .7s}
+@keyframes fg{0%,100%{background:transparent}40%{background:rgba(74,222,128,.1)}}
+@keyframes fr{0%,100%{background:transparent}40%{background:rgba(248,113,113,.1)}}
+.atop{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:5px}
+.aholder{font-size:12px;font-weight:500;color:#ccc}
+.aid{font-size:10px;color:#3a3a3a;font-family:monospace;margin-top:1px}
+.atype{font-size:9px;padding:2px 7px;border-radius:20px;background:#1a1a1a;color:#555;border:1px solid #252525;font-weight:500}
+.abal{font-size:14px;font-weight:600;color:#e0e0e0;font-family:monospace}
+.abal .cur{font-size:10px;color:#484848;margin-right:1px}
+.sfooter{margin-top:auto;padding:14px 8px 18px}
+.acid-box{background:#111;border:1px solid #1c1c1c;border-radius:7px;padding:14px}
+.acid-title{font-size:10px;color:#383838;letter-spacing:1px;text-transform:uppercase;margin-bottom:10px}
+.arow{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.arow:last-child{margin-bottom:0}
+.apill{width:22px;height:22px;background:#13261d;border:1px solid #1e3829;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#4ecb8b;flex-shrink:0}
+.adesc{font-size:11px;color:#4a4a4a}
+.main{display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;background:#fff;border-bottom:1px solid #e4e4e0;position:sticky;top:0;z-index:10}
+.ttitle{font-size:16px;font-weight:600;letter-spacing:-.3px}
+.tmeta{font-size:11px;color:#999;font-family:monospace;display:flex;align-items:center;gap:6px}
+.tmet-dot{width:5px;height:5px;border-radius:50%;background:#e0e0e0}
+.tmet-dot.active{background:#4ade80;animation:blink 1.5s infinite}
+.banner{padding:7px 24px;font-size:11px;font-family:monospace;display:none;align-items:center;gap:8px;background:#f0faf5;border-bottom:1px solid #bbf7d0;color:#166534}
+.banner.err-banner{background:#fef2f2;border-bottom-color:#fca5a5;color:#991b1b}
+.fcard{background:#fff;border-bottom:1px solid #e4e4e0;padding:22px 24px}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.frow:last-child{margin-bottom:0}
+.field{display:flex;flex-direction:column;gap:6px}
+.flabel{font-size:11px;font-weight:500;color:#666;letter-spacing:.2px}
+.swrap{position:relative}
+.swrap select{width:100%;padding:9px 32px 9px 11px;background:#fff;border:1px solid #d8d8d4;border-radius:7px;font-family:inherit;font-size:13px;color:#111;outline:none;-webkit-appearance:none;appearance:none;cursor:pointer;transition:border-color .15s}
+.swrap select:hover{border-color:#aaa}
+.swrap select:focus{border-color:#666}
+.sarr{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#aaa;pointer-events:none}
+.iwrap{display:flex;align-items:center;border:1px solid #d8d8d4;border-radius:7px;overflow:hidden;transition:border-color .15s}
+.iwrap:hover{border-color:#aaa}
+.iwrap:focus-within{border-color:#666}
+.ipfx{padding:9px 9px 9px 11px;background:#f7f7f5;border-right:1px solid #e4e4e0;font-size:13px;color:#666;font-family:monospace}
+.iwrap input{flex:1;border:none;padding:9px 11px;background:#fff;font-family:inherit;font-size:13px;color:#111;outline:none}
+.pinput{width:100%;padding:9px 11px;background:#fff;border:1px solid #d8d8d4;border-radius:7px;font-family:inherit;font-size:13px;color:#111;outline:none;transition:border-color .15s}
+.pinput:hover{border-color:#aaa}
+.pinput:focus{border-color:#666}
+.factions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.btnp{display:flex;align-items:center;gap:7px;background:#111;color:#fff;border:none;border-radius:7px;font-family:inherit;font-size:13px;font-weight:500;padding:10px 20px;cursor:pointer;transition:opacity .15s,transform .1s}
+.btnp:hover{opacity:.82}
+.btnp:active{transform:scale(.98)}
+.btnp:disabled{opacity:.4;cursor:not-allowed}
+.btnd{display:flex;align-items:center;gap:7px;background:transparent;color:#b91c1c;border:1px solid #fca5a5;border-radius:7px;font-family:inherit;font-size:13px;font-weight:500;padding:10px 18px;cursor:pointer;transition:background .15s}
+.btnd:hover{background:#fef2f2}
+.btnr{display:flex;align-items:center;gap:6px;background:transparent;color:#666;border:1px solid #d8d8d4;border-radius:7px;font-family:inherit;font-size:12px;padding:10px 14px;cursor:pointer;transition:background .15s}
+.btnr:hover{background:#f5f5f3}
+.logwrap{flex:1;display:flex;flex-direction:column}
+.loghdr{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:1px solid #e4e4e0}
+.logtit{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:500;color:#666}
+.logctrl{display:flex;align-items:center;gap:10px}
+.logcnt{font-size:11px;color:#aaa;font-family:monospace}
+.btng{background:none;border:1px solid #e0e0dc;border-radius:6px;font-family:inherit;font-size:11px;color:#888;padding:5px 11px;cursor:pointer;transition:all .15s}
+.btng:hover{border-color:#f87171;color:#b91c1c}
+.loglist{flex:1;overflow-y:auto;padding:16px 24px;display:flex;flex-direction:column;gap:8px}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:60px 0;color:#bbb;font-size:13px}
+.lentry{background:#fff;border:1px solid #e4e4e0;border-left:3px solid #e4e4e0;border-radius:9px;padding:14px 16px;animation:ein .25s ease}
+@keyframes ein{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.lentry.ok{border-left-color:#4ade80}
+.lentry.rb{border-left-color:#facc15}
+.lentry.fail{border-left-color:#f87171}
+.lr1{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px;flex-wrap:wrap}
+.ltxid{font-size:10px;color:#bbb;font-family:monospace}
+.lbadge{font-size:10px;font-weight:500;padding:2px 8px;border-radius:20px}
+.bok{background:#f0faf5;color:#166534;border:1px solid #bbf7d0}
+.brb{background:#fefce8;color:#854d0e;border:1px solid #fde047}
+.bfail{background:#fef2f2;color:#991b1b;border:1px solid #fca5a5}
+.ltime{font-size:10px;color:#bbb;font-family:monospace}
+.lr2{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px}
+.ldesc{font-size:13px;color:#111;font-weight:500;flex:1;line-height:1.4;word-break:break-word}
+.lamt{font-size:15px;font-weight:600;font-family:monospace;flex-shrink:0}
+.lamt.ok{color:#166534}
+.lamt.rb{color:#854d0e}
+.lamt.fail{color:#991b1b}
+.lr3{font-size:11px;color:#aaa;display:flex;gap:14px;flex-wrap:wrap}
+.lsteps{margin-top:10px;padding-top:10px;border-top:1px solid #f0f0ec}
+.lstep{display:flex;align-items:flex-start;gap:8px;font-size:10px;color:#888;font-family:monospace;line-height:1.5;padding:2px 0}
+.sdot{width:5px;height:5px;border-radius:50%;background:#e0e0dc;flex-shrink:0;margin-top:4px}
+.lentry.ok .sdot{background:#86efac}
+.lentry.rb .sdot{background:#fde047}
+.lentry.fail .sdot{background:#fca5a5}
+.toast{position:fixed;bottom:22px;right:22px;background:#111;color:#e8e8e8;font-size:13px;border:1px solid #222;border-radius:7px;padding:11px 16px;z-index:1000;opacity:0;transform:translateY(8px);transition:opacity .22s,transform .22s;pointer-events:none;max-width:300px}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.ok{border-left:3px solid #4ade80}
+.toast.err{border-left:3px solid #f87171}
+.mback{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:200;opacity:0;pointer-events:none;transition:opacity .2s}
+.mback.show{opacity:1;pointer-events:all}
+.modal{background:#fff;border:1px solid #e4e4e0;border-radius:10px;padding:30px;max-width:420px;width:90%;text-align:center;transform:translateY(12px) scale(.97);transition:transform .22s}
+.mback.show .modal{transform:translateY(0) scale(1)}
+.micon{width:46px;height:46px;border-radius:10px;background:#fef2f2;color:#b91c1c;border:1px solid #fca5a5;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+.mtitle{font-size:17px;font-weight:600;letter-spacing:-.3px;margin-bottom:9px}
+.mmsg{font-size:12px;color:#666;margin-bottom:16px;line-height:1.65}
+.mtrace{background:#f7f7f5;border:1px solid #e8e8e4;border-radius:7px;padding:14px;margin-bottom:18px;text-align:left;max-height:200px;overflow-y:auto}
+.mstep{display:flex;align-items:flex-start;gap:8px;font-size:10px;color:#666;font-family:monospace;line-height:1.5;padding:2px 0}
+.msdot{width:5px;height:5px;border-radius:50%;background:#fca5a5;flex-shrink:0;margin-top:4px}
+.mbtn{background:#111;color:#fff;border:none;border-radius:7px;font-family:inherit;font-size:13px;font-weight:500;padding:10px 26px;cursor:pointer;transition:opacity .15s}
+.mbtn:hover{opacity:.8}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:sp .55s linear infinite;vertical-align:middle}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(max-width:760px){.app{grid-template-columns:1fr}.sidebar{height:auto;position:relative}.frow{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand">
+    <div class="bmark">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#4ecb8b" stroke-width="1.5">
+        <path d="M10 2L18 6V14L10 18L2 14V6L10 2Z"/>
+        <path d="M10 6L14 8V12L10 14L6 12V8L10 6Z" fill="#4ecb8b" opacity=".4" stroke="none"/>
+      </svg>
+    </div>
+    <div>
+      <div class="bname">VaultCore</div>
+      <div class="bsub">Experiment 2.2.3</div>
+    </div>
+  </div>
+  <div class="sys">
+    <span class="dot"></span>
+    <span id="sysStatus">Connecting…</span>
+  </div>
+  <div class="slabel">Accounts</div>
+  <div class="accs" id="accountCards">
+    <div style="padding:16px;font-size:11px;color:#333;font-family:monospace">Loading…</div>
+  </div>
+  <div class="sfooter">
+    <div class="acid-box">
+      <div class="acid-title">ACID Guarantees</div>
+      <div class="arow"><span class="apill">A</span><span class="adesc">Atomicity</span></div>
+      <div class="arow"><span class="apill">C</span><span class="adesc">Consistency</span></div>
+      <div class="arow"><span class="apill">I</span><span class="adesc">Isolation</span></div>
+      <div class="arow"><span class="apill">D</span><span class="adesc">Durability</span></div>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="ttitle">Transfer Funds</div>
+    <div class="tmeta">
+      <span class="tmet-dot" id="metaDot"></span>
+      <span id="topMeta">Ready</span>
+    </div>
+  </div>
+  <div id="apiBanner" class="banner"></div>
+  <div class="fcard">
+    <div class="frow">
+      <div class="field">
+        <div class="flabel">From account</div>
+        <div class="swrap">
+          <select id="fromAccount"></select>
+          <svg class="sarr" width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+      <div class="field">
+        <div class="flabel">To account</div>
+        <div class="swrap">
+          <select id="toAccount"></select>
+          <svg class="sarr" width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="frow">
+      <div class="field">
+        <div class="flabel">Amount (INR)</div>
+        <div class="iwrap">
+          <span class="ipfx">&#8377;</span>
+          <input type="number" id="amount" placeholder="0.00" min="1"/>
+        </div>
+      </div>
+      <div class="field">
+        <div class="flabel">Description</div>
+        <input type="text" id="description" class="pinput" placeholder="e.g. Rent payment"/>
+      </div>
+    </div>
+    <div class="factions">
+      <button class="btnp" id="transferBtn" onclick="initiateTransfer()">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Execute Transfer
+      </button>
+      <button class="btnd" onclick="simulateFailure()">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M8 5v3M8 11h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        Simulate Failure
+      </button>
+      <button class="btnr" onclick="resetDB()">
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M2 8a6 6 0 1 0 1.5-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M2 4v4h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Reset DB
+      </button>
+    </div>
+  </div>
+  <div class="logwrap">
+    <div class="loghdr">
+      <div class="logtit">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M5 6h6M5 9h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        Audit Log
+      </div>
+      <div class="logctrl">
+        <span class="logcnt" id="logCount"></span>
+        <button class="btng" onclick="clearLogs()">Clear all</button>
+      </div>
+    </div>
+    <div class="loglist" id="logList">
+      <div class="empty">
+        <svg width="28" height="28" viewBox="0 0 32 32" fill="none" opacity=".2"><rect x="6" y="6" width="20" height="20" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="M11 12h10M11 16h7M11 20h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <p>No transactions recorded yet</p>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="mback" id="mback">
+  <div class="modal">
+    <div class="micon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 9v4M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke="currentColor" stroke-width="1.5"/></svg>
+    </div>
+    <div class="mtitle">Transaction Rolled Back</div>
+    <p class="mmsg" id="mmsg"></p>
+    <div class="mtrace" id="mtrace"></div>
+    <button class="mbtn" onclick="closeModal()">Acknowledged</button>
+  </div>
+</div>
+
+<script>
+var BASE = '/api';
+
+async function init() {
+  try {
+    var r = await fetch(BASE + '/health');
+    var d = await r.json();
+    document.getElementById('sysStatus').textContent = 'System Online';
+    showBanner('Server connected — ' + d.accounts + ' accounts loaded', false);
+    setTimeout(hideBanner, 4000);
+  } catch(e) {
+    document.getElementById('sysStatus').textContent = 'Server Offline';
+    showBanner('Server not reachable — run: npm install && node server.js', true);
+  }
+  await loadAccounts();
+  await loadLogs();
+}
+
+function showBanner(msg, isErr) {
+  var b = document.getElementById('apiBanner');
+  b.textContent = msg;
+  b.className = 'banner' + (isErr ? ' err-banner' : '');
+  b.style.display = 'flex';
+}
+function hideBanner() {
+  document.getElementById('apiBanner').style.display = 'none';
+}
+
+var allAccounts = [];
+
+async function loadAccounts() {
+  try {
+    var r = await fetch(BASE + '/accounts');
+    var d = await r.json();
+    allAccounts = d.accounts;
+    renderAccounts();
+    populateSelects();
+  } catch(e) {}
+}
+
+async function loadLogs() {
+  try {
+    var r = await fetch(BASE + '/logs');
+    var d = await r.json();
+    renderLogs(d.logs);
+  } catch(e) {}
+}
+
+async function initiateTransfer() {
+  var fromId = document.getElementById('fromAccount').value;
+  var toId   = document.getElementById('toAccount').value;
+  var amount = parseFloat(document.getElementById('amount').value);
+  var desc   = document.getElementById('description').value.trim();
+  if (!amount || amount <= 0) { showToast('Enter a valid amount', 'err'); return; }
+  if (fromId === toId) { showToast('Source and destination must differ', 'err'); return; }
+  setBusy(true, 'Processing...');
+  setMeta('Processing...', true);
+  try {
+    var r = await fetch(BASE + '/transfer', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ fromId, toId, amount, description: desc || 'Fund Transfer' })
+    });
+    var d = await r.json();
+    if (d.success) {
+      d.accounts.forEach(function(a) {
+        var idx = allAccounts.findIndex(function(x){ return x.id === a.id; });
+        if (idx !== -1) allAccounts[idx] = a;
+      });
+      renderAccounts();
+      flashCard(fromId, 'red');
+      flashCard(toId, 'green');
+      await loadLogs();
+      showToast('Rs ' + fmt(amount) + ' transferred successfully', 'ok');
+      setMeta(d.txId + ' committed', false);
+      document.getElementById('amount').value = '';
+      document.getElementById('description').value = '';
+    } else {
+      await loadLogs();
+      showModal(d.txId, d.error, (d.log && d.log.steps) || []);
+      setMeta((d.txId || 'TX') + ' rolled back', false);
+    }
+  } catch(e) {
+    showToast('Server unreachable — is node server.js running?', 'err');
+    setMeta('Connection error', false);
+  }
+  setBusy(false);
+}
+
+async function simulateFailure() {
+  var fromId = document.getElementById('fromAccount').value;
+  var toId   = document.getElementById('toAccount').value;
+  var amount = parseFloat(document.getElementById('amount').value) || 5000;
+  if (fromId === toId) { showToast('Select different accounts first', 'err'); return; }
+  setBusy(true, 'Simulating failure...');
+  setMeta('Simulating...', true);
+  try {
+    var r = await fetch(BASE + '/transfer', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ fromId, toId, amount, description: 'Failure Simulation', simulateFailure: true })
+    });
+    var d = await r.json();
+    await loadLogs();
+    showModal(d.txId, d.error, (d.log && d.log.steps) || []);
+    setMeta((d.txId || 'TX') + ' rolled back', false);
+  } catch(e) {
+    showToast('Server unreachable', 'err');
+  }
+  setBusy(false);
+}
+
+async function clearLogs() {
+  await fetch(BASE + '/logs', { method: 'DELETE' });
+  renderLogs([]);
+  showToast('Audit log cleared', 'ok');
+  setMeta('Ready', false);
+}
+
+async function resetDB() {
+  await fetch(BASE + '/reset', { method: 'POST' });
+  await loadAccounts();
+  await loadLogs();
+  showToast('Database reset to defaults', 'ok');
+}
+
+function renderAccounts() {
+  document.getElementById('accountCards').innerHTML = allAccounts.map(function(a) {
+    return '<div class="acard" id="card-'+a.id+'">' +
+      '<div class="atop"><div><div class="aholder">'+a.holder+'</div><div class="aid">'+a.id+'</div></div>' +
+      '<span class="atype">'+a.type+'</span></div>' +
+      '<div class="abal"><span class="cur">&#8377;</span>'+fmtBal(a.balance)+'</div></div>';
+  }).join('');
+}
+
+function populateSelects() {
+  var opts = allAccounts.map(function(a){
+    return '<option value="'+a.id+'">'+a.holder+' — '+a.id+'</option>';
+  }).join('');
+  document.getElementById('fromAccount').innerHTML = opts;
+  document.getElementById('toAccount').innerHTML   = opts;
+  if (allAccounts.length > 1) document.getElementById('toAccount').selectedIndex = 1;
+}
+
+function renderLogs(logs) {
+  var el  = document.getElementById('logList');
+  var cnt = document.getElementById('logCount');
+  if (!logs || logs.length === 0) {
+    el.innerHTML = '<div class="empty"><svg width="28" height="28" viewBox="0 0 32 32" fill="none" opacity=".2"><rect x="6" y="6" width="20" height="20" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="M11 12h10M11 16h7M11 20h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><p>No transactions recorded yet</p></div>';
+    cnt.textContent = '';
+    return;
+  }
+  cnt.textContent = logs.length + ' record' + (logs.length !== 1 ? 's' : '');
+  el.innerHTML = logs.map(function(tx) {
+    var ok  = tx.status === 'COMMITTED';
+    var rb  = tx.status === 'ROLLED_BACK';
+    var cls = ok ? 'ok' : rb ? 'rb' : 'fail';
+    var bCls = ok ? 'bok' : rb ? 'brb' : 'bfail';
+    var bTxt = ok ? 'Committed' : rb ? 'Rolled back' : 'Rejected';
+    var ts  = new Date(tx.timestamp).toLocaleTimeString('en-IN', {hour12:false});
+    var steps = (tx.steps || []).map(function(s){
+      return '<div class="lstep"><span class="sdot"></span><span>'+s.text+'</span></div>';
+    }).join('');
+    return '<div class="lentry '+cls+'">' +
+      '<div class="lr1"><span class="ltxid">'+tx.txId+'</span><span class="lbadge '+bCls+'">'+bTxt+'</span><span class="ltime">'+ts+'</span></div>' +
+      '<div class="lr2"><span class="ldesc">'+tx.description+'</span><span class="lamt '+cls+'">&#8377;'+fmt(tx.amount)+'</span></div>' +
+      '<div class="lr3"><span>From: '+tx.fromName+'</span><span>To: '+tx.toName+'</span></div>' +
+      (steps ? '<div class="lsteps">'+steps+'</div>' : '') + '</div>';
+  }).join('');
+}
+
+function fmt(n) { return Number(n).toLocaleString('en-IN'); }
+function fmtBal(n) { return Number(n).toLocaleString('en-IN', {minimumFractionDigits:2}); }
+
+function flashCard(id, color) {
+  var c = document.getElementById('card-'+id);
+  if (!c) return;
+  c.classList.remove('fgreen','fred');
+  void c.offsetWidth;
+  c.classList.add(color === 'green' ? 'fgreen' : 'fred');
+}
+
+function setBusy(busy, label) {
+  var btn = document.getElementById('transferBtn');
+  btn.disabled = busy;
+  btn.innerHTML = busy
+    ? '<span class="spin"></span> '+(label||'Processing...')
+    : '<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Execute Transfer';
+}
+
+function setMeta(text, active) {
+  document.getElementById('topMeta').textContent = text;
+  document.getElementById('metaDot').className = 'tmet-dot' + (active ? ' active' : '');
+}
+
+var toastT;
+function showToast(msg, type) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show ' + (type === 'ok' ? 'ok' : 'err');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ el.className = 'toast'; }, 3400);
+}
+
+function showModal(txId, err, steps) {
+  document.getElementById('mmsg').textContent = 'Transaction ' + (txId||'') + ' failed and was fully rolled back. Reason: ' + err;
+  document.getElementById('mtrace').innerHTML = steps.map(function(s){
+    return '<div class="mstep"><span class="msdot"></span><span>'+s.text+'</span></div>';
+  }).join('');
+  document.getElementById('mback').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('mback').classList.remove('show');
+}
+
+document.getElementById('mback').addEventListener('click', function(e){
+  if (e.target === this) closeModal();
+});
+
+init();
+</script>
+</body>
+</html>
